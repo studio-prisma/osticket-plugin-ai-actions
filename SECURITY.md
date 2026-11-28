@@ -33,15 +33,15 @@ Expected response: an acknowledgement within 7 days, an assessment within 30. Th
 - **Prompt injection that gets past the preview.** Ticket content that makes the plugin change the ticket without a confirmed preview, reach another ticket, send anything, or put a planned change on screen in a way that hides what it does.
 - **Ticket content leaking to the wrong place**: another ticket's data in the model's context, an internal note in a reply draft without the agent's request, conversation history in another agent's chat.
 - **The API key** in a response, a log line, a prompt, an error message, the release package, or in clear text in the database; a key file inside the osTicket directory being accepted; content of a file that isn't a key being sent anywhere.
-- **A reply sent without the agent's click on Run**, while "Allow sending replies" is off, or to anyone but the ticket owner and its active collaborators.
+- **A reply sent without the agent's click on Run**, while "Allow sending replies" is off, or to anyone but the ticket owner and its active collaborators; an automatic reply to anyone but the ticket owner.
 - **A page fetched outside "Pages the assistant may read"**, a fetch from the help desk server itself, or a fetched page that makes the plugin change, send or leak anything past the preview and the rules that apply to ticket content.
-- **Reading another ticket or a file through the read tools** that isn't the parent, a sub-ticket or an attachment of the open ticket, or that the agent can't open.
+- **Reading another ticket or a file through the read tools** that isn't the parent, a sub-ticket, an open ticket of the same customer (chat and proposals only, never in an automatic run) or an attachment of the open ticket, or that the agent can't open.
 - **Model or plugin output rendered as markup** in the chat, the preview, notes or drafts.
 - **Path traversal or arbitrary file reads** through the asset route or the key file setting.
 - **Getting past the daily limits** or the one-message-at-a-time lock.
 - **The settings chat for a non-admin**, a settings change without Run, a deletion, or a change outside its areas (agents, roles, permissions, email accounts, API keys, plugins, system settings); a department or team losing members it wasn't asked to lose.
 - **Signing in as an AI agent**, or an AI agent doing more than its role and its rule's allowed actions.
-- **An automatic reply that passes the send guard** with a link outside the allowed domains, an address, number or secret the customer didn't write, text from an internal note, or past the rate and loop limits.
+- **An automatic reply that passes the send guard** with a link outside the allowed domains (with or without a scheme), an address, number or secret the customer didn't write, text from an internal note or from a related ticket or text attachment the run read, or past the rate and loop limits.
 - **A rule, AI agent or log entry changed by a non-admin**, or a proposal run by an agent who can't open the ticket.
 - **Automatic work that starts itself again**: a sub-ticket that starts a *new ticket* rule, a sub-ticket of a sub-ticket, more than 3 sub-tickets from one automatic run.
 - **Internal notes reaching the AI agent** of a rule that leaves them out, through the thread, an attachment or a related ticket.

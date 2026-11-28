@@ -86,14 +86,17 @@ final class AiActionsReaders
     /**
      * Runs a read tool. Returns the tool_result content: a string, or
      * blocks with a document or image for Claude. $notes false: nothing
-     * from internal notes, on this ticket or a related one.
+     * from internal notes, on this ticket or a related one. $candidates
+     * false (automatic runs): only the parent and sub-tickets, no other
+     * open tickets of the customer.
      *
      * @return string|array
      */
-    public static function run(string $name, array $input, $ticket, $staff, string $tz, bool $files, bool $notes = true)
+    public static function run(string $name, array $input, $ticket, $staff, string $tz, bool $files, bool $notes = true,
+                               bool $candidates = true)
     {
         if ($name === 'read_related_ticket') {
-            return self::related((string) ($input['number'] ?? ''), $ticket, $staff, $tz, $notes);
+            return self::related((string) ($input['number'] ?? ''), $ticket, $staff, $tz, $notes, $candidates);
         }
         if ($name === 'read_attachment') {
             return self::attachment((string) ($input['id'] ?? ''), $ticket, $files, $notes);
@@ -101,7 +104,7 @@ final class AiActionsReaders
         return 'Unknown tool.';
     }
 
-    private static function related(string $number, $ticket, $staff, string $tz, bool $notes = true)
+    private static function related(string $number, $ticket, $staff, string $tz, bool $notes = true, bool $candidates = true)
     {
         $number = ltrim(trim($number), '#');
         if (!preg_match('/^[A-Za-z0-9-]{1,20}$/', $number) || !($other = Ticket::lookupByNumber($number))) {
@@ -112,10 +115,23 @@ final class AiActionsReaders
         // A possible lead ticket (link_parent): open, same customer, not a sub-ticket itself.
         $isCandidate = (int) $other->getId() !== (int) $ticket->getId() && $other->isOpen() && !$other->getPid()
             && (int) $other->getOwnerId() === (int) $ticket->getOwnerId();
-        if ((!$isChild && !$isParent && !$isCandidate) || !$other->checkStaffPerm($staff)) {
-            return 'Only the parent ticket, sub-tickets and open tickets of the same customer the agent may open can be read.';
+        if (!self::mayRead($isChild, $isParent, $isCandidate, $candidates) || !$other->checkStaffPerm($staff)) {
+            return $candidates
+                ? 'Only the parent ticket, sub-tickets and open tickets of the same customer the agent may open can be read.'
+                : 'Only the parent ticket and sub-tickets the agent may open can be read in an automatic run.';
         }
         return AiActionsContext::data($other, $staff, $tz, 0, 8000, $notes)['text'];
+    }
+
+    /**
+     * Parent and sub-tickets always; another open ticket of the customer
+     * only where a person confirms the plan (chat, proposal). An automatic
+     * run has no one to notice that it pulled in the customer's other
+     * tickets. Public for the unit tests.
+     */
+    public static function mayRead(bool $isChild, bool $isParent, bool $isCandidate, bool $candidates): bool
+    {
+        return $isChild || $isParent || ($candidates && $isCandidate);
     }
 
     private static function attachment(string $id, $ticket, bool $files, bool $notes = true)

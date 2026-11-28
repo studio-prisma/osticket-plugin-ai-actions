@@ -156,7 +156,43 @@ final class AiActionsRules
             return false;
         }
         return self::anyOf($rule['contains'], (string) $t['text'])
-            && self::anyOf($rule['sender'] ?? '', (string) ($t['sender'] ?? ''));
+            && self::senderMatches($rule['sender'] ?? '', (string) ($t['sender'] ?? ''));
+    }
+
+    /**
+     * "Sender contains", anchored (0.8.2): a full address matches only
+     * itself, "@domain" only addresses ending in it, a plain "domain" that
+     * domain and its subdomains. Never a part of the address: "@acme.example"
+     * must not match "x@acme.example.evil.io". Case is ignored. The sender
+     * of an email is not authenticated; this narrows a rule, it proves nothing.
+     */
+    private static function senderMatches(string $list, string $sender): bool
+    {
+        $words = array_filter(array_map('trim', explode(',', strtolower($list))));
+        $sender = strtolower(trim($sender));
+        $at = strrpos($sender, '@');
+        $domain = $at === false ? '' : substr($sender, $at + 1);
+        foreach ($words as $word) {
+            if ($word[0] === '@') {
+                $ok = $at !== false && substr($sender, -strlen($word)) === $word;
+            } elseif (strpos($word, '@') !== false) {
+                $ok = $sender === $word;
+            } else {
+                $word = ltrim($word, '.');
+                $ok = $domain !== '' && $word !== '' && ($domain === $word || substr($domain, -strlen($word) - 1) === '.' . $word);
+            }
+            if ($ok) {
+                return true;
+            }
+        }
+        return !$words;
+    }
+
+    /** Below the "Sender contains" field. Public for the unit tests. */
+    public static function senderHint(): string
+    {
+        return 'A full address matches only that address, @example.com addresses ending in it, example.com that domain and its '
+            . 'subdomains. The sender of an email is not verified and can be forged: use this to narrow a rule, never to trust a message.';
     }
 
     /** Empty list, or one of its comma-separated words is in $haystack. */
@@ -465,8 +501,8 @@ final class AiActionsRules
             . $row('Text contains', sprintf('<input name="contains" size="40" maxlength="60" value="%s">', call_user_func($e, $r['contains'])),
                 'Subject or latest customer message; several words separated by commas, any one matches.')
             . $row('Sender contains', sprintf('<input name="sender" size="40" maxlength="60" value="%s">', call_user_func($e, $r['sender'])),
-                'Email address of whoever wrote the latest customer message, e.g. "noreply@example.com" or "@example.com"; '
-                . 'several separated by commas, any one matches. Combined with the other conditions, all must match.')
+                'Email address of whoever wrote the latest customer message; several separated by commas, any one matches. '
+                . self::senderHint() . ' Combined with the other conditions, all must match.')
             . $row('AI agent', '<select name="agent">' . $opt($agentChoices, $r['agent']) . '</select>')
             . $row('Task', sprintf('<textarea name="task" rows="8" cols="70" maxlength="%d">%s</textarea>', self::TASK_MAX, call_user_func($e, $r['task'])),
                 'What the AI agent should do, e.g. "Set the priority from the urgency the customer describes and assign the right team."')

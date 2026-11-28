@@ -816,7 +816,10 @@ final class AiActionsController
      * An AI agent plans its rule's task on a ticket, without a chat: the
      * rule's task is the request, its allowed actions are the only tools.
      *
-     * @return array{answer:string, changes:array, preview:array, tokens:int}|array{error:string}
+     * `read` holds the text of what the read tools returned during the
+     * turn, for the send guard: it must see what the model saw.
+     *
+     * @return array{answer:string, changes:array, preview:array, tokens:int, read:string[]}|array{error:string}
      */
     public static function agentPlan($agent, $ticket, array $rule, array $info): array
     {
@@ -833,12 +836,17 @@ final class AiActionsController
         AiActionsUsage::countRequest($agentId);
         $notes = empty($rule['hide_notes']);
         $context = self::context($agent, $ticket, 0, $notes);
-        $choices = AiActionsChoices::forTicket($ticket, $agent, in_array('send_reply', $rule['actions'], true));
+        $auto = $rule['mode'] === 'auto';
+        // Automatic: a reply goes to the owner only, and the model is told so in the options.
+        $choices = AiActionsChoices::forTicket($ticket, $agent, in_array('send_reply', $rule['actions'], true), $auto);
         $context['options'] = AiActionsChoices::render($choices);
         $tz = $context['timezone'];
         $files = self::provider($info['model'] ?: self::$settings['model']) === 'anthropic';
-        $reader = static function (string $name, array $input) use ($ticket, $agent, $tz, $files, $notes) {
-            return AiActionsReaders::run($name, $input, $ticket, $agent, $tz, $files, $notes);
+        $read = array();
+        $reader = static function (string $name, array $input) use ($ticket, $agent, $tz, $files, $notes, $auto, &$read) {
+            $out = AiActionsReaders::run($name, $input, $ticket, $agent, $tz, $files, $notes, !$auto);
+            $read[] = self::readText($out);
+            return $out;
         };
         AiActionsExtensions::bind($ticket, $agent);
         $system = AiActionsPlanner::system($context) . self::agentBrief((string) $agent->getName(), $rule, (string) $info['persona']);
@@ -857,7 +865,29 @@ final class AiActionsController
             $preview[] = AiActionsTools::summary($c['action'], $c['input'], $t, $choices);
         }
         return array('answer' => $result['answer'], 'changes' => $changes, 'preview' => $preview,
-                     'tokens' => (int) $result['usage']['input'] + (int) $result['usage']['output']);
+                     'tokens' => (int) $result['usage']['input'] + (int) $result['usage']['output'],
+                     'read' => array_values(array_filter($read, 'strlen')));
+    }
+
+    /**
+     * The text of a read tool's result: the string, or the text blocks
+     * next to a PDF or image (their content can't be checked word by word).
+     * Public for the unit tests.
+     *
+     * @param string|array $out
+     */
+    public static function readText($out): string
+    {
+        if (is_string($out)) {
+            return $out;
+        }
+        $parts = array();
+        foreach ((array) $out as $b) {
+            if (is_array($b) && ($b['type'] ?? '') === 'text') {
+                $parts[] = (string) ($b['text'] ?? '');
+            }
+        }
+        return implode("\n", $parts);
     }
 
     /** What an AI agent is told on top of the chat's prompt. Public for the unit tests. */

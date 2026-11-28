@@ -165,7 +165,7 @@ final class AiActionsAutomation
         $since = self::lastEvent($ticket);
         AiActionsExtensions::bind($ticket, $agent);
         foreach ($plan['changes'] as $c) {
-            $choices = AiActionsChoices::forTicket($ticket, $agent, in_array('send_reply', $rule['actions'], true));
+            $choices = AiActionsChoices::forTicket($ticket, $agent, in_array('send_reply', $rule['actions'], true), true);
             $input = AiActionsTools::validate($c['action'], $c['input'], $choices);
             $same = $input === null ? AiActionsExecutor::same($ticket, $c['action'], $c['input']) : null;
             $line = $input !== null ? AiActionsTools::summary($c['action'], $input, $t, $choices)
@@ -185,7 +185,7 @@ final class AiActionsAutomation
                 $r = array('ok' => false, 'error' => 'subticket_limit');
             } elseif ($c['action'] === 'send_reply') {
                 $text = self::withDisclosure($input['text']);
-                $guard = AiActionsGuard::check($ticket, $input['text'], $rule, AiActionsController::reviewer());
+                $guard = AiActionsGuard::check($ticket, $input['text'], $rule, AiActionsController::reviewer(), $plan['read'] ?? array());
                 if ($guard['ok']) {
                     $r = AiActionsExecutor::run($ticket, $agent, 'send_reply', array('text' => $text), false, true);
                     $sent = $r['ok'];
@@ -199,6 +199,9 @@ final class AiActionsAutomation
                     ), $errors, $agent);
                 }
             } else {
+                if ($c['action'] === 'create_subticket') {
+                    $input = self::autoSubticket($input, (string) $ticket->getNumber(), $t);
+                }
                 // No assignment alert yet: it goes out once below, with the run's note.
                 $r = AiActionsExecutor::run($ticket, $agent, $c['action'], $input, $assigned, false, false);
             }
@@ -240,6 +243,22 @@ final class AiActionsAutomation
             $parts[] = $t['note_changes'] . ":\n" . implode("\n", $lines);
         }
         return $parts ? implode("\n\n", $parts) : $t['note_changes'] . ': –';
+    }
+
+    /**
+     * An automatic sub-ticket's subject is fixed: osTicket puts the subject
+     * into mails to the customer, and nobody checked the model's. Its
+     * subject becomes the first line of the sub-ticket's internal note.
+     * Public for the unit tests.
+     *
+     * @param array{subject:string, message:string} $input validated
+     */
+    public static function autoSubticket(array $input, string $parentNumber, array $t): array
+    {
+        return array(
+            'subject' => sprintf($t['subticket_subject'], $parentNumber),
+            'message' => trim((string) $input['subject']) . "\n\n" . (string) $input['message'],
+        );
     }
 
     /** Closing a ticket that is High or Emergency (urgency 1–2) is left to a person. */
