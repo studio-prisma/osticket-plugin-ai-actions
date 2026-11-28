@@ -41,11 +41,18 @@ Expected response: an acknowledgement within 7 days, an assessment within 30. Th
 - **Getting past the daily limits** or the one-message-at-a-time lock.
 - **The settings chat for a non-admin**, a settings change without Run, a deletion, or a change outside its areas (agents, roles, permissions, email accounts, API keys, plugins, system settings); a department or team losing members it wasn't asked to lose.
 - **Signing in as an AI agent**, or an AI agent doing more than its role and its rule's allowed actions.
-- **An automatic reply that passes the send guard** with a link outside the allowed domains (with or without a scheme), an address, number or secret the customer didn't write, text from an internal note or from a related ticket or text attachment the run read, or past the rate and loop limits.
+- **An automatic reply that passes the send guard** with a link outside the allowed domains (with or without a scheme), an address, number or secret the customer didn't write, text from an internal note or from a related ticket or text attachment the run read, or past the rate and loop limits; any automatic reply sent after the run read a PDF or image or fetched a web page.
 - **A rule, AI agent or log entry changed by a non-admin**, or a proposal run by an agent who can't open the ticket.
 - **Automatic work that starts itself again**: a sub-ticket that starts a *new ticket* rule, a sub-ticket of a sub-ticket, more than 3 sub-tickets from one automatic run.
 - **Internal notes reaching the AI agent** of a rule that leaves them out, through the thread, an attachment or a related ticket.
 - **Model output in a customer's name**: planned text stored as a customer message, or as HTML in the thread.
+
+## Known Issues
+
+Already known, no need to report (see the changelog of 0.8.2):
+
+- `web_fetch` can't be switched off per rule: every AI agent gets it once *Pages the assistant may read* holds a domain.
+- *Allowed link domains* and *Pages the assistant may read* accept public suffixes such as `co.uk` or `github.io`.
 
 ## Out of Scope
 

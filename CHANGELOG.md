@@ -15,7 +15,8 @@ Security fixes for automatic replies from an internal review. Nothing here needs
 
 - **The send guard no longer lets links to other domains pass as allowed ones.** The host of a link was read up to the first `/`, so `https://evil.com?.allowed.com`, `https://evil.com#.allowed.com`, `https://evil.com\.allowed.com` and `https://evil.com%2f.allowed.com` counted as links to `allowed.com`, and `https://allowed.com"@evil.com` as well. The host now ends at the first `/`, `?`, `#` or `\`, after the user part, without the port; a link with `\` or `%` in that part, or with characters no host name has, fails.
 - **Domains without `https://` are checked too.** `evil.com/login` or `kunden-portal.evil.de` in a reply passed the guard, and mail programs turn them into links. Now any word that looks like a domain counts as a link and must be on *Allowed link domains*. Email addresses are left to the address check; version numbers and file names (`1.2.3`, `invoice.pdf`) don't count.
-- **The send guard checks what the AI agent read in other tickets and attachments.** It only knew the open ticket's own internal notes. Text returned by *read related ticket* and *read attachment* during an automatic run now counts like an internal note: eight words in a row copied into the reply hold it back (`copied_read`), unless the customer wrote them too, and the reviewer gets it as `<read_material>` (the newest 8,000 characters). PDFs and images reach the reviewer only by name.
+- **The send guard checks what the AI agent read in other tickets and attachments.** It only knew the open ticket's own internal notes. Text returned by *read related ticket* and *read attachment* during an automatic run now counts like an internal note: eight words in a row copied into the reply hold it back (`copied_read`), unless the customer wrote them too, and the reviewer gets it as `<read_material>` (the newest 8,000 characters).
+- **No automatic reply after content the send guard can't check.** When an automatic run read a PDF or an image with *read attachment*, or fetched a web page with `web_fetch`, its reply is not sent. It waits as a proposal in the ticket for a person to confirm (with *Allow sending replies* on, like any proposal that sends), the run's note says so, and the log names the reason (`unchecked_file`, `unchecked_fetch`). Other changes of the run still go through.
 - **Automatic replies go to the ticket owner only.** They went to the owner and every collaborator, and the send guard counted the collaborators' addresses as known. The CC list of an email is chosen by its sender, so an attacker could add themselves and receive the replies. A proposal that a person confirms still goes to the owner and the collaborators, as listed in its preview.
 - **An automatic run reads only linked tickets.** *Read related ticket* also opened every open ticket of the same customer (meant for choosing a lead ticket). In automatic runs it is now limited to the parent and the sub-tickets; the chat and proposals keep the wider choice.
 
@@ -26,6 +27,13 @@ Security fixes for automatic replies from an internal review. Nothing here needs
 - The send guard also recognises national phone numbers (`0221 123456`, `0171/1234567`), not only international ones.
 - CI: all GitHub actions pinned to commit SHAs instead of tags; actionlint runs from the shared
   action in `github-config-security-workflow` with checksum check (security workflow v1.2.1).
+
+### Known issues
+
+Found in the same review, not fixed in this release:
+
+- **`web_fetch` can't be switched off per rule.** Once *Pages the assistant may read* holds a domain, every AI agent gets the tool. Since this release a fetched page stops an automatic reply (above), but the AI agent still reads it.
+- **Domain lists accept public suffixes** such as `co.uk` or `github.io` in *Allowed link domains* and *Pages the assistant may read*, which allow every site below them.
 
 ## [0.8.1] - 2026-11-26
 

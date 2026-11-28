@@ -149,3 +149,43 @@ test('F8: an automatic sub-ticket gets a fixed subject, the model\'s goes into i
   expect(note).toContain('Fake sub-ticket');
   expect(note).toContain('Split off from the parent.');
 });
+
+// Fail closed: content the send guard can't check word by word.
+function attach(id, name, type, data) {
+  return Number(php(`$f = array('name' => '${name}', 'type' => '${type}', 'data' => '${data}');`
+    + ` $e = Ticket::lookup(${id})->getThread()->getEntries()->order_by('id')->first();`
+    + ` $file = AttachmentFile::create($f); $fid = is_object($file) ? $file->getId() : (int) $file;`
+    + ` $a = $e->createAttachment(array('id' => $fid, 'name' => '${name}')); echo $a ? $a->getId() : 0;`));
+}
+const replies = (id) => Number(sql(`SELECT COUNT(*) FROM ost_thread_entry e JOIN ost_thread t ON t.id=e.thread_id
+  WHERE t.object_type='T' AND t.object_id=${id} AND e.type='R'`));
+const customerMessage = (id, text) => php(`$t = Ticket::lookup(${id}); $t->postMessage(array('message' => '${text}', 'userId' => $t->getUserId()), 'API');`);
+
+for (const [what, task, file, reason] of [
+  ['a PDF it read', 'read the attachment and send a reply', ['invoice.pdf', 'application/pdf', '%PDF-1.4 fake'], 'unchecked_file'],
+  ['a web page it fetched', 'fetch the page and send a reply', null, 'unchecked_fetch'],
+]) {
+  test(`fail closed: after ${what}, the reply waits as a proposal, nothing is sent`, () => {
+    rule(`Reply ${reason}`, { trigger: 'customer_message', task, actions: ['send_reply'], mode: 'auto', per_day: 5 });
+    const id = newTicket(`Unchecked ${reason}`, 'See attached');
+    if (file) expect(attach(id, ...file)).toBeGreaterThan(0);
+    const before = replies(id);
+    customerMessage(id, 'Any news?');
+    cron();
+    expect(replies(id)).toBe(before);
+    const log = sql(`SELECT CONCAT(sent, ' ', guard) FROM ost_ai_actions_log WHERE ticket_id=${id} AND mode='auto'`);
+    expect(log).toMatch(new RegExp(`^0 .*${reason}`));
+    expect(sql(`SELECT CONCAT(state, ' ', changes) FROM ost_ai_actions_proposal WHERE ticket_id=${id}`)).toMatch(/^open .*send_reply/);
+  });
+}
+
+test('fail closed: a text attachment is checked, so the reply still goes out', () => {
+  rule('Reply text file', { trigger: 'customer_message', task: 'read the attachment and send a reply', actions: ['send_reply'], mode: 'auto', per_day: 5 });
+  const id = newTicket('Checked text', 'See attached');
+  expect(attach(id, 'order.txt', 'text/plain', 'Order 4711')).toBeGreaterThan(0);
+  const before = replies(id);
+  customerMessage(id, 'Any news?');
+  cron();
+  expect(replies(id)).toBe(before + 1);
+  expect(Number(sql(`SELECT COUNT(*) FROM ost_ai_actions_proposal WHERE ticket_id=${id}`))).toBe(0);
+});

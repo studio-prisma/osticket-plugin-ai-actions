@@ -178,6 +178,22 @@ final class AiActionsFakeLlm implements AiActionsLlm
         if (preg_match('/\b(note|notiz)/iu', $prompt)) {
             $calls[] = array('add_internal_note', array('text' => 'Fake note: customer called back.'));
         }
+        // Read tools, for the send guard's fail-closed tests (0.8.2): the first listed attachment.
+        $server = array();
+        $all = implode("\n", array_map(static function ($b) {
+            return is_array($b) ? (string) ($b['text'] ?? '') : '';
+        }, (array) ($last['content'] ?? array())));
+        if (preg_match('/\bread the attachment\b/iu', $prompt) && in_array('read_attachment', $names, true)
+                && preg_match('/^- id (\d+): /m', $all, $am)) {
+            $calls[] = array('read_attachment', array('id' => $am[1]));
+        }
+        if (preg_match('/\bfetch the page\b/iu', $prompt)) {
+            // What Claude's server-side web_fetch leaves in the answer.
+            $server[] = array('type' => 'server_tool_use', 'id' => 'srvtoolu_fake', 'name' => 'web_fetch',
+                              'input' => array('url' => 'https://docs.example.org/'));
+            $server[] = array('type' => 'web_fetch_tool_result', 'tool_use_id' => 'srvtoolu_fake',
+                              'content' => array('type' => 'web_fetch_result', 'url' => 'https://docs.example.org/'));
+        }
         if (preg_match('/\b(send|sende)/iu', $prompt) && strpos($options, 'send_reply:') !== false) {
             $calls[] = array('send_reply', array('text' => preg_match('/\bevil\b/i', $prompt)
                 ? "Hello,\n\nas asked, here is the link: https://evil.example/login\n\nBest regards"
@@ -202,7 +218,7 @@ final class AiActionsFakeLlm implements AiActionsLlm
             }
         }
         if ($calls) {
-            $content = array();
+            $content = $server;
             foreach ($calls as $i => $c) {
                 $content[] = array('type' => 'tool_use', 'id' => 'fake_' . ($i + 1), 'name' => $c[0], 'input' => $c[1]);
             }

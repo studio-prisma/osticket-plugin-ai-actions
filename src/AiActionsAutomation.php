@@ -162,6 +162,7 @@ final class AiActionsAutomation
         $assigned = false;
         $created = 0;
         $notes = array();
+        $deferred = array();
         $since = self::lastEvent($ticket);
         AiActionsExtensions::bind($ticket, $agent);
         foreach ($plan['changes'] as $c) {
@@ -183,6 +184,12 @@ final class AiActionsAutomation
                 $r = array('ok' => false, 'error' => 'urgent');
             } elseif ($c['action'] === 'create_subticket' && $created >= AiActionsExecutor::SUBTICKETS_PER_RUN) {
                 $r = array('ok' => false, 'error' => 'subticket_limit');
+            } elseif ($c['action'] === 'send_reply' && !empty($plan['unchecked'])) {
+                // The model read a PDF, an image or a web page the send guard can't check:
+                // the reply waits as a proposal for a person, nothing is sent.
+                $deferred[] = $c;
+                $guard = array('ok' => false, 'reasons' => $plan['unchecked']);
+                $r = array('ok' => false, 'error' => 'proposed');
             } elseif ($c['action'] === 'send_reply') {
                 $text = self::withDisclosure($input['text']);
                 $guard = AiActionsGuard::check($ticket, $input['text'], $rule, AiActionsController::reviewer(), $plan['read'] ?? array());
@@ -220,6 +227,15 @@ final class AiActionsAutomation
         ), $errors, $agent, false);
         self::attribute($ticket, $since, $agent);
         self::log($rule, $ticket, $agent, 'auto', $plan['answer'], $results, $guard, $sent, $plan['tokens']);
+        if ($deferred) {
+            $preview = array();
+            foreach ($deferred as $c) {
+                $preview[] = AiActionsTools::summary($c['action'], $c['input'], $t,
+                    AiActionsChoices::forTicket($ticket, $agent, true));
+            }
+            self::propose($rule, $ticket, $agent, array('answer' => self::deferNote($plan['unchecked']), 'changes' => $deferred,
+                'preview' => $preview, 'tokens' => 0));
+        }
         AiActionsNotify::afterRun(Ticket::lookup($ticket->getId()), $results, $text, $note ?: null);
     }
 
@@ -243,6 +259,18 @@ final class AiActionsAutomation
             $parts[] = $t['note_changes'] . ":\n" . implode("\n", $lines);
         }
         return $parts ? implode("\n\n", $parts) : $t['note_changes'] . ': –';
+    }
+
+    /**
+     * Why an automatic reply waits as a proposal: the reasons as codes,
+     * for the proposal's answer line and the log. Public for the unit tests.
+     *
+     * @param string[] $unchecked unchecked_file, unchecked_fetch
+     */
+    public static function deferNote(array $unchecked): string
+    {
+        return 'Not sent automatically, a person decides (' . implode(', ', $unchecked)
+            . '): the AI agent read content the send guard cannot check.';
     }
 
     /**

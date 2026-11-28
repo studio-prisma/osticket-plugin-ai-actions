@@ -1269,5 +1269,21 @@ check('guard F9: national phone numbers the customer didn\'t write',
 check('guard F9: ticket numbers, dates, times and amounts are no phone numbers',
     AiActionsGuard::fixed('Ticket #005692 vom 01.12.2026 um 10:30, Betrag 0,99 EUR, Version 0.8.2, PLZ 01067 Dresden', '', array(), array(), array()) === array());
 
+// Fail closed: a PDF, an image or a fetched page can't be checked word by word.
+check('unchecked: a PDF or image from read_attachment counts, text does not',
+    AiActionsController::hasFile(array(array('type' => 'text', 'text' => 'x'), array('type' => 'document', 'source' => array())))
+    && AiActionsController::hasFile(array(array('type' => 'image', 'source' => array())))
+    && !AiActionsController::hasFile('Attachment "a.txt" <attachment_data>…') && !AiActionsController::hasFile(array(array('type' => 'text'))));
+check('unchecked: web_fetch in the model\'s answer counts, its own tools and the user\'s text do not',
+    AiActionsController::fetched(array(array('role' => 'assistant', 'content' => array(
+        array('type' => 'server_tool_use', 'name' => 'web_fetch', 'id' => 's', 'input' => array())))))
+    && AiActionsController::fetched(array(array('role' => 'assistant', 'content' => array(array('type' => 'web_fetch_tool_result')))))
+    && !AiActionsController::fetched(array(array('role' => 'assistant', 'content' => array(array('type' => 'tool_use', 'name' => 'read_attachment')))))
+    && !AiActionsController::fetched(array(array('role' => 'user', 'content' => array(array('type' => 'web_fetch_tool_result')))))
+    && !AiActionsController::fetched(array()));
+check('unchecked: the proposal says why', strpos(AiActionsAutomation::deferNote(array('unchecked_file', 'unchecked_fetch')),
+    'unchecked_file, unchecked_fetch') !== false);
+check('unchecked: the run\'s note says it waits as a proposal', isset($de['errors']['proposed'], AiActionsI18n::strings('en')['errors']['proposed']));
+
 echo "\n$count checks, $failures failed\n";
 exit($failures ? 1 : 0);
