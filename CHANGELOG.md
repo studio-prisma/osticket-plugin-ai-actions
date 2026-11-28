@@ -7,10 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-11-28
+
+Security fixes for automatic replies from an internal review. Nothing here needs a setting changed to take effect. Rules with *sender contains* should be checked once: the condition is stricter now. Automatic replies that name the help desk's own website without `https://` are held back unless that domain is on *Allowed link domains*.
+
+### Security
+
+- **The send guard no longer lets links to other domains pass as allowed ones.** The host of a link was read up to the first `/`, so `https://evil.com?.allowed.com`, `https://evil.com#.allowed.com`, `https://evil.com\.allowed.com` and `https://evil.com%2f.allowed.com` counted as links to `allowed.com`, and `https://allowed.com"@evil.com` as well. The host now ends at the first `/`, `?`, `#` or `\`, after the user part, without the port; a link with `\` or `%` in that part, or with characters no host name has, fails.
+- **Domains without `https://` are checked too.** `evil.com/login` or `kunden-portal.evil.de` in a reply passed the guard, and mail programs turn them into links. Now any word that looks like a domain counts as a link and must be on *Allowed link domains*. Email addresses are left to the address check; version numbers and file names (`1.2.3`, `invoice.pdf`) don't count.
+- **The send guard checks what the AI agent read in other tickets and attachments.** It only knew the open ticket's own internal notes. Text returned by *read related ticket* and *read attachment* during an automatic run now counts like an internal note: eight words in a row copied into the reply hold it back (`copied_read`), unless the customer wrote them too, and the reviewer gets it as `<read_material>` (the newest 8,000 characters).
+- **No automatic reply after content the send guard can't check.** When an automatic run read a PDF or an image with *read attachment*, or fetched a web page with `web_fetch`, its reply is not sent. It waits as a proposal in the ticket for a person to confirm (with *Allow sending replies* on, like any proposal that sends), the run's note says so, and the log names the reason (`unchecked_file`, `unchecked_fetch`). Other changes of the run still go through.
+- **Automatic replies go to the ticket owner only.** They went to the owner and every collaborator, and the send guard counted the collaborators' addresses as known. The CC list of an email is chosen by its sender, so an attacker could add themselves and receive the replies. A proposal that a person confirms still goes to the owner and the collaborators, as listed in its preview.
+- **An automatic run reads only linked tickets.** *Read related ticket* also opened every open ticket of the same customer (meant for choosing a lead ticket). In automatic runs it is now limited to the parent and the sub-tickets; the chat and proposals keep the wider choice.
+
 ### Changed
 
+- **"Sender contains" is anchored.** A full address (`alerts@example.com`) matches only that address, `@example.com` only addresses ending in it, and a plain domain (`example.com`) that domain and its subdomains. Before, any part of the address matched, so `@example.com` also matched `x@example.com.evil.io`. The rule form now says that the sender of an email is not verified.
+- **Automatic sub-tickets get a fixed subject**, "Sub-ticket of #…" ("Unter-Ticket zu #…"). The subject the AI agent planned is the first line of the sub-ticket's internal note, so model text no longer becomes the subject a customer sees in osTicket's mails.
+- The send guard also recognises national phone numbers (`0221 123456`, `0171/1234567`), not only international ones.
 - CI: all GitHub actions pinned to commit SHAs instead of tags; actionlint runs from the shared
   action in `github-config-security-workflow` with checksum check (security workflow v1.2.1).
+
+### Known issues
+
+Found in the same review, not fixed in this release:
+
+- **`web_fetch` can't be switched off per rule.** Once *Pages the assistant may read* holds a domain, every AI agent gets the tool. Since this release a fetched page stops an automatic reply (above), but the AI agent still reads it.
+- **Domain lists accept public suffixes** such as `co.uk` or `github.io` in *Allowed link domains* and *Pages the assistant may read*, which allow every site below them.
 
 ## [0.8.1] - 2026-11-26
 
@@ -226,7 +249,8 @@ First release.
 - Colours are themeable custom properties (see the head of `assets/ai-actions.css`).
 - The key file may start with a BOM and end with CRLF (panel file managers save it that way). A key file outside `open_basedir` is reported as such instead of "unreadable"; the install guide shows the Plesk `private` folder.
 
-[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.7.0...v0.7.1

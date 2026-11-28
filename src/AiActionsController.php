@@ -816,7 +816,10 @@ final class AiActionsController
      * An AI agent plans its rule's task on a ticket, without a chat: the
      * rule's task is the request, its allowed actions are the only tools.
      *
-     * @return array{answer:string, changes:array, preview:array, tokens:int}|array{error:string}
+     * `read` holds the text of what the read tools returned during the
+     * turn, for the send guard: it must see what the model saw.
+     *
+     * @return array{answer:string, changes:array, preview:array, tokens:int, read:string[]}|array{error:string}
      */
     public static function agentPlan($agent, $ticket, array $rule, array $info): array
     {
@@ -833,12 +836,21 @@ final class AiActionsController
         AiActionsUsage::countRequest($agentId);
         $notes = empty($rule['hide_notes']);
         $context = self::context($agent, $ticket, 0, $notes);
-        $choices = AiActionsChoices::forTicket($ticket, $agent, in_array('send_reply', $rule['actions'], true));
+        $auto = $rule['mode'] === 'auto';
+        // Automatic: a reply goes to the owner only, and the model is told so in the options.
+        $choices = AiActionsChoices::forTicket($ticket, $agent, in_array('send_reply', $rule['actions'], true), $auto);
         $context['options'] = AiActionsChoices::render($choices);
         $tz = $context['timezone'];
         $files = self::provider($info['model'] ?: self::$settings['model']) === 'anthropic';
-        $reader = static function (string $name, array $input) use ($ticket, $agent, $tz, $files, $notes) {
-            return AiActionsReaders::run($name, $input, $ticket, $agent, $tz, $files, $notes);
+        $read = array();
+        $unchecked = array();
+        $reader = static function (string $name, array $input) use ($ticket, $agent, $tz, $files, $notes, $auto, &$read, &$unchecked) {
+            $out = AiActionsReaders::run($name, $input, $ticket, $agent, $tz, $files, $notes, !$auto);
+            $read[] = self::readText($out);
+            if (self::hasFile($out)) {
+                $unchecked[] = 'unchecked_file';
+            }
+            return $out;
         };
         AiActionsExtensions::bind($ticket, $agent);
         $system = AiActionsPlanner::system($context) . self::agentBrief((string) $agent->getName(), $rule, (string) $info['persona']);
@@ -856,8 +868,71 @@ final class AiActionsController
         foreach ($changes as $c) {
             $preview[] = AiActionsTools::summary($c['action'], $c['input'], $t, $choices);
         }
+        if (self::fetched((array) ($result['messages'] ?? array()))) {
+            $unchecked[] = 'unchecked_fetch';
+        }
         return array('answer' => $result['answer'], 'changes' => $changes, 'preview' => $preview,
-                     'tokens' => (int) $result['usage']['input'] + (int) $result['usage']['output']);
+                     'tokens' => (int) $result['usage']['input'] + (int) $result['usage']['output'],
+                     'read' => array_values(array_filter($read, 'strlen')),
+                     'unchecked' => array_values(array_unique($unchecked)));
+    }
+
+    /**
+     * A read tool's result carries a PDF or an image: the model saw content
+     * the send guard can't check word by word. Public for the unit tests.
+     *
+     * @param string|array $out
+     */
+    public static function hasFile($out): bool
+    {
+        foreach (is_array($out) ? $out : array() as $b) {
+            if (is_array($b) && in_array($b['type'] ?? '', array('document', 'image'), true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The model fetched pages with web_fetch (Claude's server tool) during
+     * the turn. Their text never reaches the send guard. Public for the
+     * unit tests.
+     */
+    public static function fetched(array $messages): bool
+    {
+        foreach ($messages as $m) {
+            if (($m['role'] ?? '') !== 'assistant' || !is_array($m['content'] ?? null)) {
+                continue;
+            }
+            foreach ($m['content'] as $b) {
+                $type = is_array($b) ? (string) ($b['type'] ?? '') : '';
+                if (($type === 'server_tool_use' && ($b['name'] ?? '') === 'web_fetch') || $type === 'web_fetch_tool_result') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The text of a read tool's result: the string, or the text blocks
+     * next to a PDF or image (their content can't be checked word by word).
+     * Public for the unit tests.
+     *
+     * @param string|array $out
+     */
+    public static function readText($out): string
+    {
+        if (is_string($out)) {
+            return $out;
+        }
+        $parts = array();
+        foreach ((array) $out as $b) {
+            if (is_array($b) && ($b['type'] ?? '') === 'text') {
+                $parts[] = (string) ($b['text'] ?? '');
+            }
+        }
+        return implode("\n", $parts);
     }
 
     /** What an AI agent is told on top of the chat's prompt. Public for the unit tests. */

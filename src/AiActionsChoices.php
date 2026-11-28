@@ -19,8 +19,11 @@ final class AiActionsChoices
      * @return array<string, array<int, array{value:string, label:string}>>
      *         keys: set_status, set_priority, assign_agent, assign_team, transfer
      */
-    /** @param bool|null $send offer send_reply; null = the plugin setting (chat), a rule decides for itself */
-    public static function forTicket($ticket, $staff, ?bool $send = null): array
+    /**
+     * @param bool|null $send offer send_reply; null = the plugin setting (chat), a rule decides for itself
+     * @param bool $ownerOnly an automatic run: a reply reaches the owner only (AiActionsExecutor::replyTo())
+     */
+    public static function forTicket($ticket, $staff, ?bool $send = null, bool $ownerOnly = false): array
     {
         $send = $send ?? AiActionsController::settings()['allow_send'];
         $out = array('set_status' => self::statuses($ticket));
@@ -31,9 +34,9 @@ final class AiActionsChoices
             $out['assign_agent'] = self::assignees($ticket, 'agents');
             $out['assign_team'] = self::assignees($ticket, 'teams');
         }
-        // Who a sent reply reaches, exactly as the reply form's default ("all").
+        // Who a sent reply reaches: the reply form's default ("all"), or the owner alone in an automatic run.
         if ($send && $ticket->checkStaffPerm($staff, Ticket::PERM_REPLY)) {
-            $out['send_reply'] = array(array('value' => 'recipients', 'label' => self::recipients($ticket)));
+            $out['send_reply'] = array(array('value' => 'recipients', 'label' => self::recipients($ticket, $ownerOnly)));
         }
         if ($ticket->checkStaffPerm($staff, Ticket::PERM_TRANSFER)) {
             $field = $ticket->getTransferForm()->getField('dept');
@@ -90,18 +93,23 @@ final class AiActionsChoices
     }
 
     /** "To: Name <mail>; Cc: …" for the preview. Public for the controller. */
-    public static function recipients($ticket): string
+    public static function recipients($ticket, bool $ownerOnly = false): string
     {
         $owner = $ticket->getOwner();
-        $line = 'To: ' . ($owner ? trim($owner->getName() . ' <' . $owner->getEmail() . '>') : '?');
         $cc = array();
-        foreach (($ticket->getActiveCollaborators() ?: array()) as $c) {
+        foreach (($ownerOnly ? array() : ($ticket->getActiveCollaborators() ?: array())) as $c) {
             if (!is_object($c)) {
                 continue;
             }
             $cc[] = trim($c->getName() . ' <' . $c->getEmail() . '>');
         }
-        return $cc ? $line . '; Cc: ' . implode(', ', $cc) : $line;
+        return self::recipientLine($owner ? trim($owner->getName() . ' <' . $owner->getEmail() . '>') : '?', $cc, $ownerOnly);
+    }
+
+    /** Public for the unit tests. */
+    public static function recipientLine(string $owner, array $cc, bool $ownerOnly): string
+    {
+        return 'To: ' . $owner . (!$ownerOnly && $cc ? '; Cc: ' . implode(', ', $cc) : '');
     }
 
     private static function statuses($ticket): array

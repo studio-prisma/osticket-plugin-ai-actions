@@ -78,7 +78,8 @@ final class AiActionsExecutor
      * The reply form with its defaults: to the owner and active
      * collaborators, the agent's signature if they have one, no status
      * change, no auto-claim. Sending must still be allowed in the settings
-     * when the plan runs.
+     * when the plan runs. An automatic reply ($ruleSend) goes to the owner
+     * only, see replyTo().
      */
     private static function reply($ticket, $staff, string $text, bool $ruleSend = false): array
     {
@@ -91,13 +92,25 @@ final class AiActionsExecutor
         $errors = array();
         $vars = array(
             'response'  => self::html($text),
-            'reply-to'  => 'all',
+            'reply-to'  => self::replyTo($ruleSend),
             'signature' => $staff->getSignature() ? 'mine' : 'none',
             'poster'    => $staff,
             'staffId'   => (int) $staff->getId(),
         );
         $sent = $ticket->postReply($vars, $errors, true, false);
         return $sent ? array('ok' => true) : self::fail('rejected', $errors);
+    }
+
+    /**
+     * osTicket's reply-to: "user" is the owner alone, "all" adds the active
+     * collaborators (Ticket::getRecipients()). Whoever sends an email
+     * chooses its CC list, so a reply nobody looked at goes to the owner
+     * only; a person who confirms the preview sees the Cc line. Public for
+     * the unit tests.
+     */
+    public static function replyTo(bool $automatic): string
+    {
+        return $automatic ? 'user' : 'all';
     }
 
     /** "Post Internal Note" in the ticket view: any agent who can see the ticket. */
