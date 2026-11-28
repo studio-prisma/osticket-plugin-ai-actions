@@ -1169,7 +1169,7 @@ foreach (array(
     'www.evil.com?.allowed.com',
     'https://evil.com／.allowed.com',
     'https://evil.com:443?.allowed.com',
-    'http://192.168.0.1/allowed.com',
+    'http://203.0.113.1/allowed.com',
 ) as $url) {
     // "allowed.com@evil.com" is also an unknown address; the link reason is what counts here.
     check("guard F1: $url is not an allowed link", in_array('link', AiActionsGuard::fixed("See $url", '', array(), $allowed, array()), true),
