@@ -103,6 +103,18 @@ final class AiActionsJobs
         }
     }
 
+    /**
+     * The ticket as it is in the database now. osTicket keeps every loaded
+     * ticket for the rest of the process, and Ticket::create() leaves the
+     * state from before the ticket filters there: in the cron run that
+     * fetched the mail, a ticket a filter had closed still looked open.
+     */
+    public static function freshTicket(int $id)
+    {
+        ModelInstanceManager::flushCache();
+        return Ticket::lookup($id);
+    }
+
     /** @return array{id:int, kind:string, rule_id:int, ticket_id:int, payload:array}|null */
     public static function claim(): ?array
     {

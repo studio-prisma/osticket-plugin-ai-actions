@@ -172,16 +172,27 @@ final class AiActionsNotify
             return;
         }
         AiActionsAutomation::ensure();
-        $res = db_query(sprintf("SELECT t.ticket_id FROM `%s` t JOIN `%s` s ON s.id=t.status_id
+        // An automatic run that set a due date and assigned nobody put the
+        // ticket aside on purpose: it waits for that date, however old it is
+        // by then. High and Emergency don't wait. The LIKE matches the result
+        // lines AiActionsAutomation::runAuto() logs.
+        // It goes into another sprintf() below, hence the doubled percent signs.
+        $aside = str_replace('%', '%%', sprintf("EXISTS (SELECT 1 FROM `%s` a WHERE a.ticket_id=t.ticket_id AND a.mode='auto' AND a.results LIKE %s)",
+            AiActionsAutomation::logTable(), db_input('%"ok":true,"error":null,"action":"set_due_date"%')));
+        $res = db_query(sprintf("SELECT t.ticket_id, IFNULL(t.duedate <= NOW(), 0) AND $aside FROM `%s` t JOIN `%s` s ON s.id=t.status_id
+            LEFT JOIN `%s` c ON c.ticket_id=t.ticket_id LEFT JOIN `%s` p ON p.priority_id=c.priority
             WHERE s.state='open' AND t.staff_id=0 AND t.team_id=0 AND (t.ticket_pid IS NULL OR t.ticket_pid=0)
-              AND t.created >= FROM_UNIXTIME(%d) AND t.created > NOW() - INTERVAL %d HOUR
-              AND t.created < NOW() - INTERVAL %d MINUTE
+              AND t.created >= FROM_UNIXTIME(%d)
+              AND ((t.created > NOW() - INTERVAL %d HOUR AND t.created < NOW() - INTERVAL %d MINUTE
+                    AND NOT (IFNULL(t.duedate > NOW(), 0) AND IFNULL(p.priority_urgency, 3) > 2 AND $aside))
+                OR (IFNULL(t.duedate <= NOW(), 0) AND $aside))
               AND NOT EXISTS (SELECT 1 FROM `%s` j WHERE j.ticket_id=t.ticket_id AND j.state IN ('queued','running'))
               AND NOT EXISTS (SELECT 1 FROM `%s` l WHERE l.ticket_id=t.ticket_id AND l.mode='fallback')
-            ORDER BY t.ticket_id LIMIT %d", TICKET_TABLE, TICKET_STATUS_TABLE, (int) $since, self::FALLBACK_HOURS,
+            ORDER BY t.ticket_id LIMIT %d", TICKET_TABLE, TICKET_STATUS_TABLE, TABLE_PREFIX . 'ticket__cdata',
+            TABLE_PREFIX . 'ticket_priority', (int) $since, self::FALLBACK_HOURS,
             $s['fallback_minutes'], AiActionsJobs::table(), AiActionsAutomation::logTable(), self::FALLBACK_MAX));
         while ($res && ($row = db_fetch_row($res))) {
-            $ticket = Ticket::lookup((int) $row[0]);
+            $ticket = AiActionsJobs::freshTicket((int) $row[0]);
             $staff = $ticket ? self::target($s, $ticket) : null;
             if (!$staff) {
                 error_log('ai-actions: fallback for ticket ' . (int) $row[0] . ' has nobody to assign to');
@@ -189,6 +200,7 @@ final class AiActionsNotify
             }
             $t = AiActionsI18n::strings(AiActionsController::language($staff));
             [$why, $answer] = self::reason((int) $ticket->getId(), $s['auto_paused']);
+            $why = (int) $row[1] ? 'due' : $why;
             $text = self::fallbackText($t, $why, $answer);
             // Logged first: a second cron run must not assign it again.
             AiActionsAutomation::logSystem((int) $ticket->getId(), (int) $staff->getId(), 'fallback', $why);
@@ -232,7 +244,8 @@ final class AiActionsNotify
         [$code, $detail] = array_pad(explode(':', $why, 2), 2, '');
         // "failed:limit_tokens" reads as "run failed (daily limit …)", not the bare code.
         $detail = $detail !== '' ? (string) ($t['errors'][$detail] ?? $detail) : '';
-        $line = sprintf($n['fallback'], ($n['reasons'][$code] ?? $code) . ($detail !== '' ? ' (' . $detail . ')' : ''));
+        $line = $code === 'due' ? $n['fallback_due']
+            : sprintf($n['fallback'], ($n['reasons'][$code] ?? $code) . ($detail !== '' ? ' (' . $detail . ')' : ''));
         $answer = trim($answer);
         return $answer !== '' ? $line . "\n\n" . $n['ai_said'] . ":\n" . mb_substr($answer, 0, 3000) : $line;
     }

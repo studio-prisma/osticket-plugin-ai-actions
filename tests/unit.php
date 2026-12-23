@@ -1146,6 +1146,10 @@ check('fallback: says why, with the error', strpos($fb, 'nicht zugewiesen: Lauf 
 $fb = AiActionsNotify::fallbackText($de, 'not_assigned', 'Klasse: SPAM');
 check('fallback: carries the AI answer when there is one', strpos($fb, "Antwort der KI:\nKlasse: SPAM") !== false, $fb);
 check('fallback: English strings too', strpos(AiActionsNotify::fallbackText(AiActionsI18n::strings('en'), 'no_rule', ''), 'no rule matched') !== false);
+$fb = AiActionsNotify::fallbackText($de, 'due', 'Klasse: WATCH');
+check('fallback: at the date to check, without "did not assign"', strpos($fb, 'Prüftermin erreicht') === 0
+    && strpos($fb, 'nicht zugewiesen') === false && strpos($fb, "Antwort der KI:\nKlasse: WATCH") !== false, $fb);
+check('fallback: date to check in English', strpos(AiActionsNotify::fallbackText(AiActionsI18n::strings('en'), 'due', ''), 'Time to check') === 0);
 $s = AiActionsController::normalise(array());
 check('settings: a single choice may come back as an int', AiActionsController::normalise(array('notify_agent' => 4))['notify_agent'] === 4);
 check('settings: fallback on, 10 minutes, summary off by default', $s['fallback_on'] && $s['fallback_minutes'] === 10

@@ -49,6 +49,7 @@ final class AiActionsI18n
             ),
             'notify'       => array(
                 'fallback'       => 'KI-Triage hat das Ticket nicht zugewiesen: %s. Bitte selbst einschätzen.',
+                'fallback_due'   => 'Prüftermin erreicht: Ein KI-Agent hatte dieses Ticket bis dahin zurückgestellt. Bitte prüfen, ob noch etwas zu tun ist.',
                 'ai_said'        => 'Antwort der KI',
                 'reasons'        => array(
                     'no_rule'      => 'keine passende Regel',
@@ -58,6 +59,7 @@ final class AiActionsI18n
                     'not_assigned' => 'KI hat niemanden zugewiesen',
                     'no_change'    => 'KI hat nichts geändert',
                     'proposal'     => 'Vorschlag wartet im Ticket',
+                    'due'          => 'Prüftermin erreicht',
                 ),
                 'digest_subject' => '%s – KI-Wochenbericht: %d still erledigt, %d ohne KI zugewiesen, %d Fehler',
                 'digest_intro'   => 'Was KI-Agenten in den letzten %d Tagen ohne Mail erledigt haben, und wo sie nicht weiterkamen.',
@@ -174,6 +176,7 @@ final class AiActionsI18n
             ),
             'notify'       => array(
                 'fallback'       => 'AI triage did not assign this ticket: %s. Please look at it yourself.',
+                'fallback_due'   => 'Time to check: an AI agent had put this ticket aside until now. Please see whether anything is left to do.',
                 'ai_said'        => 'What the AI said',
                 'reasons'        => array(
                     'no_rule'      => 'no rule matched',
@@ -183,6 +186,7 @@ final class AiActionsI18n
                     'not_assigned' => 'the AI assigned nobody',
                     'no_change'    => 'the AI changed nothing',
                     'proposal'     => 'a proposal waits in the ticket',
+                    'due'          => 'date to check reached',
                 ),
                 'digest_subject' => '%s – AI weekly summary: %d settled quietly, %d assigned without AI, %d failed',
                 'digest_intro'   => 'What AI agents settled without a mail in the last %d days, and where they got stuck.',

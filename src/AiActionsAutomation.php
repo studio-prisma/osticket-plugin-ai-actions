@@ -95,7 +95,7 @@ final class AiActionsAutomation
         }
         $info = AiActionsAgents::get((int) $rule['agent']);
         $agent = $info && $info['active'] ? Staff::lookup((int) $rule['agent']) : null;
-        $ticket = Ticket::lookup((int) $job['ticket_id']);
+        $ticket = AiActionsJobs::freshTicket((int) $job['ticket_id']);
         if (!$agent || !$ticket) {
             return array('ok' => false, 'error' => $agent ? 'no_ticket' : 'agent_off');
         }
