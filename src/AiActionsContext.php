@@ -39,6 +39,7 @@ final class AiActionsContext
             'Status'     => $status ? (string) $status->getName() : '',
             'Priority'   => (string) $ticket->getPriority(),
             'Department' => (string) $ticket->getDeptName(),
+            'Help topic' => (string) $ticket->getHelpTopic() ?: '(none)',
             'Assigned'   => (string) $ticket->getAssignee() ?: '(nobody)',
             'Due date'   => AiActionsTime::fromDb($ticket->getDueDate(), $dbTz, $tz) ?: '(none set)',
             'Customer'   => trim((string) $ticket->getName() . ($org !== '' ? " ($org)" : '')),

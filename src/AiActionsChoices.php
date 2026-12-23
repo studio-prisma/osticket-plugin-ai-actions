@@ -173,7 +173,8 @@ final class AiActionsChoices
     /** The <ticket_options> block. Public for the unit tests. */
     public static function render(array $choices): string
     {
-        $lines = array('Values you may use with the tools (value: label). Use only these values.');
+        $lines = array('Values you may use with the tools (value: label). Use only these values. '
+            . 'The status, department and help topic the ticket already has are not listed; the ticket facts name them.');
         foreach ($choices as $tool => $options) {
             $lines[] = '';
             $lines[] = $tool . ':';

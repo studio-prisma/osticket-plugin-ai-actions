@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-23
+
+Check your ticket filters before updating: a filter that closes tickets now really keeps them from the AI agent. If it matches more than it should, nobody looks at those tickets any more (docs/RULES.md, *Ticket filters first*).
+
+### Changed
+
+- **A ticket the AI agent put aside waits for its date.** When an automatic run sets a due date and assigns nobody, the fallback no longer assigns the ticket after the wait with "the AI assigned nobody". It assigns it once the due date is reached, with "Time to check" and what the AI said. Tickets with priority High or Emergency don't wait, and neither does a ticket whose due date was cleared.
+
+### Fixed
+
+- **Tickets a filter closed on arrival are skipped again.** In the cron run that fetched the mail, osTicket still handed out the ticket as it was before the filters, so the rule took it for open and called the model. The ticket is now loaded fresh before every run and before a fallback assignment.
+- **The send guard's reviewer knows the customer's name.** It didn't, so a plain "Hello Alice" counted as an invented name and held back most harmless automatic replies. The name comes from the ticket owner, letters only and at most 60 characters. Usual courtesy like "we will get back to you", without a time, is allowed explicitly, and *invented* now names what it means: a new date, price, name, contact, link, cause or status, or a claim that something was checked or done. Everything unclear still counts as not ok.
+- **The AI agent sees the ticket's current help topic.** The list of topics leaves out the current one, and the ticket facts didn't name it, so the AI agent reported a topic as missing that was already set.
+
 ## [0.8.2] - 2026-11-28
 
 Security fixes for automatic replies from an internal review. Nothing here needs a setting changed to take effect. Rules with *sender contains* should be checked once: the condition is stricter now. Automatic replies that name the help desk's own website without `https://` are held back unless that domain is on *Allowed link domains*.
@@ -249,7 +263,8 @@ First release.
 - Colours are themeable custom properties (see the head of `assets/ai-actions.css`).
 - The key file may start with a BOM and end with CRLF (panel file managers save it that way). A key file outside `open_basedir` is reported as such instead of "unreadable"; the install guide shows the Plesk `private` folder.
 
-[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.7.1...v0.8.0

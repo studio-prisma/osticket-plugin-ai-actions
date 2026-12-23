@@ -77,7 +77,14 @@ What happens then:
 | assigns a team | the alert to the team's members (or its lead), per osTicket's settings |
 | closes the ticket (also when it hangs it under a lead ticket) | none; it shows in the log and the weekly summary |
 | hangs it under a lead ticket and leaves it open | the assignment alert as above: a related new request still needs someone (0.7.1) |
+| sets a due date and assigns nobody | none for now; at the due date the fallback assigns with "Time to check" and what the AI said (0.8.3; High and Emergency don't wait) |
 | doesn't assign, fails, or doesn't run | after the wait, the fallback assigns with osTicket's alert and the reason |
+
+## Ticket filters first
+
+Messages that never need a decision, like "update finished", don't need a model call. Let a ticket filter (Admin → Manage → Filters) set a closed status: rules without a status condition skip tickets that are closed when the run starts, with 0 tokens, and the log says so. Up to 0.8.2 this failed when the mail was fetched and the rule ran in the same cron run.
+
+Nobody looks at what such a filter closes, so make it narrow: match all rules, the sender, the exact subject, and a phrase from the text that only the success message has. Some tools send failures with the same subject.
 
 ## Automatic replies and the send guard
 
