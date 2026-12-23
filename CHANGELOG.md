@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The send guard's reviewer knows the customer's name.** It didn't, so a plain "Hello Alice" counted as an invented name and held back most harmless automatic replies. The name comes from the ticket owner, letters only and at most 60 characters. Usual courtesy like "we will get back to you", without a time, is allowed explicitly, and *invented* now names what it means: a new date, price, name, contact, link, cause or status, or a claim that something was checked or done. Everything unclear still counts as not ok.
+- **The AI agent sees the ticket's current help topic.** The list of topics leaves out the current one, and the ticket facts didn't name it, so the AI agent reported a topic as missing that was already set.
+
 ## [0.8.2] - 2026-11-28
 
 Security fixes for automatic replies from an internal review. Nothing here needs a setting changed to take effect. Rules with *sender contains* should be checked once: the condition is stricter now. Automatic replies that name the help desk's own website without `https://` are held back unless that domain is on *Allowed link domains*.
