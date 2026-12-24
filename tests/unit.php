@@ -1120,6 +1120,10 @@ check('web_fetch: off without domains', !in_array('web_fetch', $recording->calls
 check('web_fetch: setting parsed like the link domains',
     AiActionsController::normalise(array('fetch_domains' => "https://www.Example.com/\nnot_a domain\napi.wordpress.org"))['fetch_domains']
         === array('example.com', 'api.wordpress.org') && AiActionsController::normalise(array())['fetch_domains'] === array());
+$readText = static function (bool $candidates): string { return json_encode(AiActionsReaders::definitions($candidates)[0]); };
+check('read: lead tickets are offered only where they can be read',
+    strpos($readText(true), 'or the value listed under') !== false && strpos($readText(false), 'or the value listed under') === false
+    && strpos($readText(false), 'be read in this run') !== false);
 // An automatic run hears nothing of a person who confirms; chat and proposals still do.
 $autoRule = array('name' => 'Triage', 'mode' => 'auto');
 $confirmWords = '/preview|agent confirms|agent sees|ask instead/i';

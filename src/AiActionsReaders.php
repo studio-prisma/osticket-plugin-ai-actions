@@ -29,8 +29,11 @@ final class AiActionsReaders
     /** Attachments listed in the ticket facts. */
     public const LIST_MAX = 30;
 
-    /** @return array<int, array<string, mixed>> */
-    public static function definitions(): array
+    /**
+     * @param bool $candidates false in an automatic run: possible lead tickets can't be read there, so they aren't offered
+     * @return array<int, array<string, mixed>>
+     */
+    public static function definitions(bool $candidates = true): array
     {
         $one = static function (string $name, string $what, string $key, string $desc): array {
             return array(
@@ -47,8 +50,10 @@ final class AiActionsReaders
         };
         return array(
             $one('read_related_ticket', 'Read the facts and thread of the parent ticket or a sub-ticket listed under '
-                . '"Related tickets" in <ticket_data>, or of a possible lead ticket listed under "link_parent:" in <ticket_options> '
-                . '(to compare before planning link_parent).', 'number', 'Ticket number without "#".'),
+                . '"Related tickets" in <ticket_data>' . ($candidates
+                    ? ', or of a possible lead ticket listed under "link_parent:" in <ticket_options> (to compare before planning link_parent).'
+                    : '. Possible lead tickets under "link_parent:" can\'t be read in this run; decide from their line in the list.'),
+                'number', $candidates ? 'Ticket number without "#", or the value listed under "link_parent:".' : 'Ticket number without "#".'),
             $one('read_attachment', 'Read an attachment listed under "Attachments" in <ticket_data>.', 'id',
                 'Attachment ID from the list.'),
         );
@@ -107,20 +112,40 @@ final class AiActionsReaders
     private static function related(string $number, $ticket, $staff, string $tz, bool $notes = true, bool $candidates = true)
     {
         $number = ltrim(trim($number), '#');
-        if (!preg_match('/^[A-Za-z0-9-]{1,20}$/', $number) || !($other = Ticket::lookupByNumber($number))) {
+        if (!preg_match('/^[A-Za-z0-9-]{1,20}$/', $number)) {
             return 'No such ticket.';
         }
+        $exact = Ticket::lookupByNumber($number);
+        if ($exact && self::readable($exact, $ticket, $staff, $candidates)) {
+            return AiActionsContext::data($exact, $staff, $tz, 0, 8000, $notes)['text'];
+        }
+        // The model also sends the value from "link_parent:" (the ticket's ID) or drops leading zeros.
+        // An ID can equal another ticket's number: only a ticket that may be read here counts.
+        if (ctype_digit($number)) {
+            $padded = str_pad($number, strlen((string) $ticket->getNumber()), '0', STR_PAD_LEFT);
+            foreach (array(Ticket::lookup((int) $number), $padded !== $number ? Ticket::lookupByNumber($padded) : null) as $other) {
+                if ($other && self::readable($other, $ticket, $staff, $candidates)) {
+                    return AiActionsContext::data($other, $staff, $tz, 0, 8000, $notes)['text'];
+                }
+            }
+        }
+        if (!$exact) {
+            return 'No such ticket.';
+        }
+        return $candidates
+            ? 'Only the parent ticket, sub-tickets and open tickets of the same customer the agent may open can be read.'
+            : 'Only the parent ticket and sub-tickets the agent may open can be read in an automatic run.';
+    }
+
+    /** Whether this ticket's run may read $other, and the agent may open it. */
+    private static function readable($other, $ticket, $staff, bool $candidates): bool
+    {
         $isChild = (int) ($other->ticket_pid ?? 0) === (int) $ticket->getId();
         $isParent = (int) ($ticket->ticket_pid ?? 0) === (int) $other->getId();
         // A possible lead ticket (link_parent): open, same customer, not a sub-ticket itself.
         $isCandidate = (int) $other->getId() !== (int) $ticket->getId() && $other->isOpen() && !$other->getPid()
             && (int) $other->getOwnerId() === (int) $ticket->getOwnerId();
-        if (!self::mayRead($isChild, $isParent, $isCandidate, $candidates) || !$other->checkStaffPerm($staff)) {
-            return $candidates
-                ? 'Only the parent ticket, sub-tickets and open tickets of the same customer the agent may open can be read.'
-                : 'Only the parent ticket and sub-tickets the agent may open can be read in an automatic run.';
-        }
-        return AiActionsContext::data($other, $staff, $tz, 0, 8000, $notes)['text'];
+        return self::mayRead($isChild, $isParent, $isCandidate, $candidates) && $other->checkStaffPerm($staff);
     }
 
     /**

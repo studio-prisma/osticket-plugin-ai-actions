@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Automatic runs no longer stop at describing the change.** The AI agent got the chat's instructions as well: a person sees a preview and decides, ask if something is unclear. Now and then it classified a ticket correctly, asked whether to close it and planned nothing, so the fallback assigned the ticket. Automatic rules now have their own wording in the prompt, the tool descriptions and the tool results: changes run right after the turn, nobody answers, and when in doubt the cautious option goes into the note. The chat and rules in proposal mode are told the same as before.
+- **Possible lead tickets can be read again.** *Read related ticket* only knew ticket numbers, but the list of lead tickets gives the model the ticket's ID, so it often got "No such ticket" for a ticket it had just been offered. The value from the list and a number without its leading zeros now work too. Which tickets may be read has not changed.
+- **Automatic runs are no longer offered to read possible lead tickets.** That has been blocked since 0.8.2, but the tool still described it.
 
 ## [0.8.3] - 2026-12-23
 

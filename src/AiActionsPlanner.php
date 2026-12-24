@@ -91,7 +91,7 @@ final class AiActionsPlanner
             }));
         }
         if ($this->reader) {
-            $tools = array_merge(AiActionsReaders::definitions(), $tools);
+            $tools = array_merge(AiActionsReaders::definitions(!$this->auto), $tools);
         }
         // Reading only, so a rule's list of allowed actions does not apply.
         if ($this->fetch && !$this->admin) {
