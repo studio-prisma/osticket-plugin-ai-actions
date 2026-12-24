@@ -72,13 +72,13 @@ final class AiActionsExtensions
     }
 
     /** Definitions for the model, in the Messages API shape. */
-    public static function definitions(): array
+    public static function definitions(bool $auto = false): array
     {
         $out = array();
         foreach (self::all() as $t) {
             $out[] = array(
                 'name'         => $t['name'],
-                'description'  => $t['description'] . ' The change only happens after the agent confirms it.',
+                'description'  => $t['description'] . ' ' . AiActionsTools::when($auto),
                 'input_schema' => $t['input_schema'],
             );
         }

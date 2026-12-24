@@ -853,9 +853,9 @@ final class AiActionsController
             return $out;
         };
         AiActionsExtensions::bind($ticket, $agent);
-        $system = AiActionsPlanner::system($context) . self::agentBrief((string) $agent->getName(), $rule, (string) $info['persona']);
+        $system = AiActionsPlanner::system($context, $auto) . self::agentBrief((string) $agent->getName(), $rule, (string) $info['persona']);
         try {
-            $result = (new AiActionsPlanner($llm, $choices, $reader, $rule['actions'], self::$settings['fetch_domains']))
+            $result = (new AiActionsPlanner($llm, $choices, $reader, $rule['actions'], self::$settings['fetch_domains'], $auto))
                 ->turn($system, array(), AiActionsPlanner::firstMessage($context, $rule['task'] !== '' ? $rule['task'] : 'Work on this ticket.'));
         } catch (AiActionsLlmError $e) {
             error_log(sprintf('ai-actions: AI agent %d, model call failed (%s) %s', $agentId, $e->kind, $e->getMessage()));
@@ -945,7 +945,11 @@ final class AiActionsController
             . ($rule['mode'] === 'auto'
                 ? "Your planned changes run right away, without a person checking them; plan only what the task clearly asks for. "
                 : "A person confirms your plan in the ticket before it runs. ")
-            . "Nobody reads your text answer live; it goes into a log. If nothing needs to be done, plan nothing and say why in one sentence. "
+            . "Nobody reads your text answer live; it goes into a log. "
+            . ($rule['mode'] === 'auto'
+                ? "If the task calls for a change, plan it with the tools; describing it in your answer does nothing. "
+                    . "Plan nothing only if the task asks for nothing on this ticket, and say why in one sentence. "
+                : "If nothing needs to be done, plan nothing and say why in one sentence. ")
             . "A reply to the customer: your own words, in the customer's language, no links, addresses or numbers taken from <ticket_data>.\n";
     }
 
