@@ -323,6 +323,7 @@ final class AiActionsMistral implements AiActionsLlm
      */
     public static function callId(string $id): string
     {
+        // nosemgrep: php.lang.security.weak-crypto.weak-crypto -- maps a tool call ID to nine characters, not a security use
         return preg_match('/^[A-Za-z0-9]{9}$/', $id) ? $id : substr(md5($id), 0, 9);
     }
 

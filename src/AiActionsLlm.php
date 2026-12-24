@@ -86,6 +86,7 @@ final class AiActionsFakeLlm implements AiActionsLlm
         }
         return array('stop' => 'tool_use', 'usage' => $usage, 'content' => array(
             array('type' => 'text', 'text' => 'Planned.'),
+            // nosemgrep: php.lang.security.weak-crypto.weak-crypto -- tool call ID of the offline fake, not a security use
             array('type' => 'tool_use', 'id' => 'toolu_admin_' . substr(md5($req), 0, 8), 'name' => $call[0], 'input' => $call[1]),
         ));
     }

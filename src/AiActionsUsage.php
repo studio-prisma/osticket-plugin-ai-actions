@@ -57,6 +57,7 @@ final class AiActionsUsage
     public static function lockName(int $staffId, ?string $install = null): string
     {
         $install = $install ?? ((defined('DBNAME') ? DBNAME : '') . '|' . (defined('TABLE_PREFIX') ? TABLE_PREFIX : ''));
+        // nosemgrep: php.lang.security.weak-crypto.weak-crypto -- per-install lock name, not a security use
         return 'spa_ai_' . substr(sha1($install), 0, 16) . '_' . $staffId;
     }
 
