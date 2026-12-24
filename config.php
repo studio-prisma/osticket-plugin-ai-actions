@@ -191,8 +191,9 @@ class AiActionsConfig extends PluginConfig
 
             'model' => new ChoiceField(array(
                 'label'   => 'Model',
-                'default' => 'claude-sonnet-5-5',
+                'default' => 'claude-sonnet-5-6',
                 'choices' => array(
+                    'claude-sonnet-5-6'     => 'Anthropic: Claude Sonnet 5.6',
                     'claude-sonnet-5-5'     => 'Anthropic: Claude Sonnet 5.5',
                     'claude-opus-5-5'       => 'Anthropic: Claude Opus 5.5 (strongest, dearer)',
                     'gpt-6.1-sol'           => 'OpenAI: GPT-6.1 Sol',
@@ -354,7 +355,7 @@ class AiActionsConfig extends PluginConfig
             $errors['err'] = 'Own image: an https:// address or a path starting with /, without spaces or quotes.';
             return false;
         }
-        $model = AiActionsController::keyList($config['model'] ?? null, '/^[a-z0-9.-]+$/')[0] ?? 'claude-sonnet-5-5';
+        $model = AiActionsController::keyList($config['model'] ?? null, '/^[a-z0-9.-]+$/')[0] ?? 'claude-sonnet-5-6';
         $provider = AiActionsController::provider($model);
         if ($pasted !== '' && !AiActionsKey::isKey($pasted, $provider)) {
             $names = array('anthropic' => 'Anthropic (sk-ant-…)', 'openai' => 'OpenAI (sk-…)', 'mistral' => 'Mistral (32 letters and digits)');

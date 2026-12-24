@@ -108,7 +108,7 @@ Prüfung: `include/plugins/ai-actions/plugin.php` existiert und ist für den Web
 | Agents with these primary roles | vorerst **nur deine eigene Rolle** |
 | Where the API key comes from | der Weg aus Schritt 1 |
 | API key file / API key | bei A der Pfad, bei C der Key; bei B nichts |
-| Model, Effort | Standard (Claude Opus 5.5, Low) |
+| Model, Effort | Standard (Claude Sonnet 5.6, Low) |
 | Messages, Tokens | Standard (100, 500.000) oder für den Test niedriger |
 | Thread length | Standard (12.000) |
 | Name, Icon, Own image, Accent colour, Welcome text | leer lassen geht; setzen, sobald der Chat läuft |

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-24
+
+### Added
+
+- **Claude Sonnet 5.6**, now the default for new instances. It costs the same as Sonnet 5.5. An existing instance keeps its model until you change it under *Model*.
+
+### Changed
+
+- **The current time moved from the instructions into each message.** Newer Claude models reject a conversation whose instructions changed after they had been thinking, and the clock changed them every minute: with Sonnet 5.6 every second message in a chat failed. If the instructions do change in the middle of a conversation, after an update or a changed setting, the plugin now sends the message once more without the outdated thinking instead of showing an error.
+
+### Fixed
+
+- **Automatic runs no longer stop at describing the change.** The AI agent got the chat's instructions as well: a person sees a preview and decides, ask if something is unclear. Now and then it classified a ticket correctly, asked whether to close it and planned nothing, so the fallback assigned the ticket. Automatic rules now have their own wording in the prompt, the tool descriptions and the tool results: changes run right after the turn, nobody answers, and when in doubt the cautious option goes into the note. The chat and rules in proposal mode are told the same as before.
+- **Possible lead tickets can be read again.** *Read related ticket* only knew ticket numbers, but the list of lead tickets gives the model the ticket's ID, so it often got "No such ticket" for a ticket it had just been offered. The value from the list and a number without its leading zeros now work too. Which tickets may be read has not changed.
+- **Automatic runs are no longer offered to read possible lead tickets.** That has been blocked since 0.8.2, but the tool still described it.
+
 ## [0.8.3] - 2026-12-23
 
 Check your ticket filters before updating: a filter that closes tickets now really keeps them from the AI agent. If it matches more than it should, nobody looks at those tickets any more (docs/RULES.md, *Ticket filters first*).
@@ -263,7 +279,8 @@ First release.
 - Colours are themeable custom properties (see the head of `assets/ai-actions.css`).
 - The key file may start with a BOM and end with CRLF (panel file managers save it that way). A key file outside `open_basedir` is reported as such instead of "unreadable"; the install guide shows the Plesk `private` folder.
 
-[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.0...v0.8.1

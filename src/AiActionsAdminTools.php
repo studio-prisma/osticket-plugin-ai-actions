@@ -905,7 +905,7 @@ final class AiActionsAdminTools
         return (string) preg_replace('#<\s*/?\s*(admin_data|agent_request|plan_result)\b[^>]*>#i', '[tag removed]', $s);
     }
 
-    public static function system(string $desk, string $now): string
+    public static function system(string $desk): string
     {
         return sprintf("You help an administrator of the help desk \"%s\" change its settings.\n", $desk)
             . "The admin's request is inside <agent_request>. <admin_data> lists the current settings you may change; "
@@ -919,6 +919,6 @@ final class AiActionsAdminTools
             . "Changes you plan are only queued: the admin sees before and after and decides. Plan only what was asked; "
             . "if a name matches several objects, ask. Use IDs from <admin_data>.\n"
             . "Answer in the language of the request, briefly, plain text, no Markdown. In German, use du.\n"
-            . "Now: $now.\n";
+            . "Every message starts with the current time (\"Now: ...\"); the newest one counts.\n";
     }
 }

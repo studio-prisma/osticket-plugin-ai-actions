@@ -108,7 +108,7 @@ Check: `include/plugins/ai-actions/plugin.php` exists and is readable by the web
 | Agents with these primary roles | **only your own role** for now |
 | Where the API key comes from | the way you chose in step 1 |
 | API key file / API key | for A the path, for C the key; for B nothing |
-| Model, Effort | defaults (Claude Opus 5.5, Low) |
+| Model, Effort | defaults (Claude Sonnet 5.6, Low) |
 | Messages, Tokens | defaults (100, 500,000), or lower for the test |
 | Thread length | default (12,000) |
 | Name, Icon, Own image, Accent colour, Welcome text | empty is fine; set them once the chat works |

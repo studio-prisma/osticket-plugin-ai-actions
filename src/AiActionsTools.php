@@ -61,15 +61,17 @@ final class AiActionsTools
     /**
      * Definitions in the shape of the Messages API `tools` parameter.
      *
+     * @param bool $auto an automatic run: the texts must not promise a person who confirms
      * @return array<int, array<string, mixed>>
      */
-    public static function definitions(bool $send = false): array
+    public static function definitions(bool $send = false, bool $auto = false): array
     {
-        $choice = static function (string $name, string $key, string $what): array {
+        $when = self::when($auto);
+        $choice = static function (string $name, string $key, string $what) use ($when): array {
             return array(
                 'name'         => $name,
                 'description'  => "Plan to $what. Use a value listed under \"$name:\" in <ticket_options>. "
-                                . 'The change only happens after the agent confirms it.',
+                                . $when,
                 'strict'       => true,
                 'input_schema' => array(
                     'type'                 => 'object',
@@ -81,14 +83,15 @@ final class AiActionsTools
                 ),
             );
         };
-        $text = static function (string $name, string $what, array $fields): array {
+        $text = static function (string $name, string $what, array $fields) use ($auto): array {
             $props = array();
             foreach ($fields as $key => $desc) {
                 $props[$key] = array('type' => 'string', 'description' => $desc);
             }
             return array(
                 'name'         => $name,
-                'description'  => "Plan to $what. The agent sees the full text in the preview and decides. "
+                'description'  => "Plan to $what. "
+                                . ($auto ? 'It runs right after your turn. ' : 'The agent sees the full text in the preview and decides. ')
                                 . 'Write it in the language of the agent\'s request, as plain text.',
                 'strict'       => true,
                 'input_schema' => array(
@@ -116,8 +119,8 @@ final class AiActionsTools
         $all = array_merge($defs, array(
             array(
                 'name'         => 'set_due_date',
-                'description'  => 'Plan a new due date for the current ticket. The change only happens '
-                                . 'after the agent confirms it. Use the agent\'s local time. If the agent '
+                'description'  => 'Plan a new due date for the current ticket. ' . $when
+                                . ' Use the agent\'s local time. If the agent '
                                 . 'gives no time of day, use 17:00.',
                 'strict'       => true,
                 'input_schema' => array(
@@ -144,7 +147,7 @@ final class AiActionsTools
                 'description'  => 'Plan to make this ticket a sub-ticket of an open ticket of the same customer '
                                 . '(a lead ticket of a series, e.g. for duplicates or repeated alerts). Use a value listed '
                                 . 'under "link_parent:" in <ticket_options>. The note is posted on the lead ticket first, so '
-                                . 'what this ticket reports stays documented there. The change only happens after the agent confirms it.',
+                                . 'what this ticket reports stays documented there. ' . $when,
                 'strict'       => true,
                 'input_schema' => array(
                     'type'                 => 'object',
@@ -163,6 +166,12 @@ final class AiActionsTools
             return array_search($a['name'], self::WRITE, true) <=> array_search($b['name'], self::WRITE, true);
         });
         return $all;
+    }
+
+    /** When a planned change runs, as told to the model. */
+    public static function when(bool $auto): string
+    {
+        return $auto ? 'The change runs right after your turn.' : 'The change only happens after the agent confirms it.';
     }
 
     public static function isText(string $name): bool

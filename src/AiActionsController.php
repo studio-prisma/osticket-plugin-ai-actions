@@ -22,7 +22,7 @@ final class AiActionsController
     public const PROMPT_MAX = 2000;
 
     /** The first one is the default. The prefix picks the provider, see provider(). */
-    public const MODELS = array('claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6.1-sol', 'gpt-6.1-terra',
+    public const MODELS = array('claude-sonnet-5-6', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6.1-sol', 'gpt-6.1-terra',
                                 'mistral-large-latest', 'mistral-medium-latest');
     public const EFFORTS = array('low', 'medium', 'high');
 
@@ -275,7 +275,7 @@ final class AiActionsController
         $choices = AiActionsChoices::forTicket($ticket, $thisstaff);
         $context['options'] = AiActionsChoices::render($choices);
         $blocks = $chat['messages']
-            ? AiActionsPlanner::nextMessage($context['data'], $chat['pending'], $prompt, $context['options'])
+            ? AiActionsPlanner::nextMessage($context['data'], $chat['pending'], $prompt, $context['options'], AiActionsPlanner::nowLine($context))
             : AiActionsPlanner::firstMessage($context, $prompt);
         try {
             $tz = $context['timezone'];
@@ -619,13 +619,14 @@ final class AiActionsController
         }
         $data = AiActionsAdminTools::data();
         $now = AiActionsTime::now(AiActionsTime::zone($thisstaff))->format('Y-m-d H:i');
+        $now = "Now: $now.";
         $blocks = $chat['messages']
-            ? AiActionsPlanner::nextMessage($data, $chat['pending'], $prompt)
-            : array(array('type' => 'text', 'text' => $data), array('type' => 'text', 'text' => "<agent_request>
+            ? AiActionsPlanner::nextMessage($data, $chat['pending'], $prompt, '', $now)
+            : array(array('type' => 'text', 'text' => $now), array('type' => 'text', 'text' => $data), array('type' => 'text', 'text' => "<agent_request>
 " . $prompt . "
 </agent_request>"));
         try {
-            $result = AiActionsPlanner::forAdmin($llm)->turn(AiActionsAdminTools::system(self::helpdesk(), $now), $chat['messages'], $blocks);
+            $result = AiActionsPlanner::forAdmin($llm)->turn(AiActionsAdminTools::system(self::helpdesk()), $chat['messages'], $blocks);
         } catch (AiActionsLlmError $e) {
             error_log(sprintf('ai-actions: model call failed (%s) %s', $e->kind, $e->getMessage()));
             $code = array('auth' => 'not_configured', 'unavailable' => 'unavailable', 'refused' => 'refused')[$e->kind] ?? 'generic';
@@ -853,9 +854,9 @@ final class AiActionsController
             return $out;
         };
         AiActionsExtensions::bind($ticket, $agent);
-        $system = AiActionsPlanner::system($context) . self::agentBrief((string) $agent->getName(), $rule, (string) $info['persona']);
+        $system = AiActionsPlanner::system($context, $auto) . self::agentBrief((string) $agent->getName(), $rule, (string) $info['persona']);
         try {
-            $result = (new AiActionsPlanner($llm, $choices, $reader, $rule['actions'], self::$settings['fetch_domains']))
+            $result = (new AiActionsPlanner($llm, $choices, $reader, $rule['actions'], self::$settings['fetch_domains'], $auto))
                 ->turn($system, array(), AiActionsPlanner::firstMessage($context, $rule['task'] !== '' ? $rule['task'] : 'Work on this ticket.'));
         } catch (AiActionsLlmError $e) {
             error_log(sprintf('ai-actions: AI agent %d, model call failed (%s) %s', $agentId, $e->kind, $e->getMessage()));
@@ -945,7 +946,11 @@ final class AiActionsController
             . ($rule['mode'] === 'auto'
                 ? "Your planned changes run right away, without a person checking them; plan only what the task clearly asks for. "
                 : "A person confirms your plan in the ticket before it runs. ")
-            . "Nobody reads your text answer live; it goes into a log. If nothing needs to be done, plan nothing and say why in one sentence. "
+            . "Nobody reads your text answer live; it goes into a log. "
+            . ($rule['mode'] === 'auto'
+                ? "If the task calls for a change, plan it with the tools; describing it in your answer does nothing. "
+                    . "Plan nothing only if the task asks for nothing on this ticket, and say why in one sentence. "
+                : "If nothing needs to be done, plan nothing and say why in one sentence. ")
             . "A reply to the customer: your own words, in the customer's language, no links, addresses or numbers taken from <ticket_data>.\n";
     }
 
