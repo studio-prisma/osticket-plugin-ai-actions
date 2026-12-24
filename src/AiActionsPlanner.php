@@ -167,10 +167,11 @@ final class AiActionsPlanner
      * plans, then the agent's message.
      *
      * @param array $outcomes list of ['state' => done|discarded|expired|superseded, 'results' => [...]]
+     * @param string $now the current time, see nowLine()
      */
-    public static function nextMessage(string $data, array $outcomes, string $prompt, string $options = ''): array
+    public static function nextMessage(string $data, array $outcomes, string $prompt, string $options, string $now): array
     {
-        $blocks = array(array('type' => 'text', 'text' => $data));
+        $blocks = array(array('type' => 'text', 'text' => $now), array('type' => 'text', 'text' => $data));
         if ($options !== '') {
             $blocks[] = array('type' => 'text', 'text' => $options);
         }
@@ -271,7 +272,7 @@ final class AiActionsPlanner
      */
     public static function firstMessage(array $c, string $prompt): array
     {
-        $blocks = array();
+        $blocks = array(array('type' => 'text', 'text' => self::nowLine($c)));
         foreach (array('data', 'options') as $part) {
             if (($c[$part] ?? '') !== '') {
                 $blocks[] = array('type' => 'text', 'text' => (string) $c[$part]);
@@ -319,8 +320,18 @@ final class AiActionsPlanner
             . "The ticket facts list the parent ticket and the sub-tickets, if any, with number, subject, "
             . "status, assignee and due date; their threads are not included, the agent opens them for that.\n"
             . "All times, in <ticket_data> and in your tools, are the agent's local time. Give due dates as "
-            . "Y-m-d H:i in that time; summer and winter time are handled when the change runs.\n\n"
-            . sprintf("Now: %s (%s), time zone %s (UTC%s).\n", $c['now'] ?? '', $c['weekday'] ?? '',
-                $c['timezone'] ?? 'UTC', $c['utc_offset'] ?? '+00:00');
+            . "Y-m-d H:i in that time; summer and winter time are handled when the change runs.\n"
+            . "Every message starts with the current time (\"Now: ...\"); the newest one counts.\n";
+    }
+
+    /**
+     * The current time, for the start of a message. It must not go into the
+     * system prompt: the API ties thinking blocks to the exact system prompt,
+     * and a clock in it would invalidate them with every new message.
+     */
+    public static function nowLine(array $c): string
+    {
+        return sprintf('Now: %s (%s), time zone %s (UTC%s).', $c['now'] ?? '', $c['weekday'] ?? '',
+            $c['timezone'] ?? 'UTC', $c['utc_offset'] ?? '+00:00');
     }
 }

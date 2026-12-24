@@ -31,6 +31,7 @@ final class AiActionsClaude implements AiActionsLlm
     public const ENDPOINT = 'https://api.anthropic.com/v1/messages';
     public const API_VERSION = '2026-10-21';
     public const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+    public const BINDING_BETA = 'thinking-binding-controls-2026-08-01';
 
     /** Output budget per round. Plans and short answers stay far below. */
     public const MAX_TOKENS = 4000;
@@ -47,6 +48,8 @@ final class AiActionsClaude implements AiActionsLlm
     private $model;
     /** @var string */
     private $effort;
+    /** @var bool leave out thinking that no longer fits the conversation, see stale() */
+    private $dropStale = false;
     /** @var callable|null replaces the HTTP call in the unit tests */
     private $transport;
 
@@ -68,6 +71,9 @@ final class AiActionsClaude implements AiActionsLlm
             'output_config' => array('effort' => $this->effort),
             'fallbacks'     => 'default',
         );
+        if ($this->dropStale) {
+            $body['thinking'] = array('type' => 'adaptive', 'block_binding' => array('prefix_mismatch_behavior' => 'drop_block'));
+        }
         if ($tools) {
             $body['tools'] = $tools;
         }
@@ -114,16 +120,20 @@ final class AiActionsClaude implements AiActionsLlm
 
     public function send(string $system, array $messages, array $tools): array
     {
-        $payload = (string) json_encode($this->body($system, $messages, $tools), JSON_UNESCAPED_UNICODE);
-
         $attempt = 0;
         while (true) {
             $attempt++;
+            $payload = (string) json_encode($this->body($system, $messages, $tools), JSON_UNESCAPED_UNICODE);
             list($status, $raw, $retryAfter) = $this->post($payload);
             if ($status === 200) {
                 break;
             }
             $kind = self::kind($status);
+            if (!$this->dropStale && self::stale($status, $raw)) {
+                $this->dropStale = true;
+                $attempt--;
+                continue;
+            }
             if ($kind === 'unavailable' && $attempt === 1) {
                 sleep(max(1, min(5, $retryAfter ?: 2)));
                 continue;
@@ -162,6 +172,17 @@ final class AiActionsClaude implements AiActionsLlm
         return 'bad_request';
     }
 
+    /**
+     * The API refuses thinking blocks once the instructions or tools before
+     * them have changed: after a plugin update or a changed setting in the
+     * middle of a conversation. The request is then sent once more with
+     * permission to leave those blocks out; what was said stays.
+     */
+    private static function stale(int $status, $raw): bool
+    {
+        return $status === 400 && strpos((string) $raw, 'bound to a different conversation') !== false;
+    }
+
     /** The API's error type ("rate_limit_error"), never the message: it may quote the request. */
     private static function errorType($raw): string
     {
@@ -177,7 +198,7 @@ final class AiActionsClaude implements AiActionsLlm
             'content-type: application/json',
             'x-api-key: ' . $this->key,
             'anthropic-version: ' . self::API_VERSION,
-            'anthropic-beta: ' . self::FALLBACK_BETA,
+            'anthropic-beta: ' . self::FALLBACK_BETA . ($this->dropStale ? ',' . self::BINDING_BETA : ''),
         );
         if ($this->transport) {
             return call_user_func($this->transport, self::ENDPOINT, $headers, $payload);

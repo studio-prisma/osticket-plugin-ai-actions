@@ -22,7 +22,7 @@ final class AiActionsController
     public const PROMPT_MAX = 2000;
 
     /** The first one is the default. The prefix picks the provider, see provider(). */
-    public const MODELS = array('claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6.1-sol', 'gpt-6.1-terra',
+    public const MODELS = array('claude-sonnet-5-6', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-6.1-sol', 'gpt-6.1-terra',
                                 'mistral-large-latest', 'mistral-medium-latest');
     public const EFFORTS = array('low', 'medium', 'high');
 
@@ -275,7 +275,7 @@ final class AiActionsController
         $choices = AiActionsChoices::forTicket($ticket, $thisstaff);
         $context['options'] = AiActionsChoices::render($choices);
         $blocks = $chat['messages']
-            ? AiActionsPlanner::nextMessage($context['data'], $chat['pending'], $prompt, $context['options'])
+            ? AiActionsPlanner::nextMessage($context['data'], $chat['pending'], $prompt, $context['options'], AiActionsPlanner::nowLine($context))
             : AiActionsPlanner::firstMessage($context, $prompt);
         try {
             $tz = $context['timezone'];
@@ -619,13 +619,14 @@ final class AiActionsController
         }
         $data = AiActionsAdminTools::data();
         $now = AiActionsTime::now(AiActionsTime::zone($thisstaff))->format('Y-m-d H:i');
+        $now = "Now: $now.";
         $blocks = $chat['messages']
-            ? AiActionsPlanner::nextMessage($data, $chat['pending'], $prompt)
-            : array(array('type' => 'text', 'text' => $data), array('type' => 'text', 'text' => "<agent_request>
+            ? AiActionsPlanner::nextMessage($data, $chat['pending'], $prompt, '', $now)
+            : array(array('type' => 'text', 'text' => $now), array('type' => 'text', 'text' => $data), array('type' => 'text', 'text' => "<agent_request>
 " . $prompt . "
 </agent_request>"));
         try {
-            $result = AiActionsPlanner::forAdmin($llm)->turn(AiActionsAdminTools::system(self::helpdesk(), $now), $chat['messages'], $blocks);
+            $result = AiActionsPlanner::forAdmin($llm)->turn(AiActionsAdminTools::system(self::helpdesk()), $chat['messages'], $blocks);
         } catch (AiActionsLlmError $e) {
             error_log(sprintf('ai-actions: model call failed (%s) %s', $e->kind, $e->getMessage()));
             $code = array('auth' => 'not_configured', 'unavailable' => 'unavailable', 'refused' => 'refused')[$e->kind] ?? 'generic';
