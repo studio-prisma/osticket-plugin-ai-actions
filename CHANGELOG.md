@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Semgrep: hash calls that build identifiers, fingerprints and cache busters are marked as
+  non-security uses. No change in behaviour.
+
 ## [0.8.4] - 2026-12-24
 
 ### Added
