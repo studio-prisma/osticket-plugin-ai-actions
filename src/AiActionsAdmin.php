@@ -261,8 +261,10 @@ final class AiActionsAdmin
         $ost->addExtraHeader(sprintf('<base href="%s" />', self::e(ROOT_PATH . 'scp/')));
         ob_start();
         require STAFFINC_DIR . 'header.inc.php';
-        echo '<style>.spa-inline{display:inline;margin:0}.spa-admin-tabs{list-style:none;margin:10px 0 16px;padding:0;display:flex;gap:4px;border-bottom:1px solid #ccd}.spa-admin-tabs li{margin:0}.spa-admin-tabs a{display:block;padding:6px 14px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;text-decoration:none}.spa-admin-tabs li.active a{border-color:#ccd;background:inherit;font-weight:600;margin-bottom:-1px}.spa-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 14px}'
-            . '.spa-flow span{border:1px solid #ccd;border-radius:8px;padding:6px 10px;background:#f6f7fb}.spa-flow i{color:#889}</style>';
+        // Translucent greys and inherited text: readable on light and dark themes alike.
+        echo '<style>.spa-inline{display:inline;margin:0}.spa-admin-tabs{list-style:none;margin:10px 0 16px;padding:0;display:flex;gap:4px;border-bottom:1px solid rgba(128,128,150,.4)}.spa-admin-tabs li{margin:0}.spa-admin-tabs a{display:block;padding:6px 14px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;text-decoration:none}.spa-admin-tabs li.active a{border-color:rgba(128,128,150,.4);background:inherit;font-weight:600;margin-bottom:-1px}.spa-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 14px}'
+            . '.spa-flow span{border:1px solid rgba(128,128,150,.4);border-radius:8px;padding:6px 10px;background:rgba(128,128,150,.1);color:inherit}.spa-flow i{color:inherit;opacity:.7}'
+            . '.spa-rule-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px}</style>';
         printf('<h1>%s</h1>', self::e($heading));
         echo $body;
         require STAFFINC_DIR . 'footer.inc.php';
