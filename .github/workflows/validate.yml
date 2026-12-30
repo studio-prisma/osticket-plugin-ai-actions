@@ -45,6 +45,14 @@ jobs:
           done < <(find . -name '*.php' -not -path './tests/*' -not -path './dev/*' -not -path './vendor*' -print0)
           exit $fail
 
+      - name: Schema changes are additive
+        run: |
+          # A rollback swaps files only, the older version must run on this schema (CONTRIBUTING.md)
+          if grep -rnE '\b(DROP|RENAME|MODIFY|CHANGE|TRUNCATE)[[:space:]]+(TABLE|COLUMN|INDEX|KEY|TO|`)' --include='*.php' --exclude-dir=tests --exclude-dir=dev .; then
+            echo '::error::Destructive schema change, see "Database changes are additive" in CONTRIBUTING.md'
+            exit 1
+          fi
+
       - name: Unit tests
         run: php tests/unit.php
 
