@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-30
+
 ### Changed
 
 - Semgrep: hash calls that build identifiers, fingerprints and cache busters are marked as
@@ -290,7 +292,8 @@ First release.
 - Colours are themeable custom properties (see the head of `assets/ai-actions.css`).
 - The key file may start with a BOM and end with CRLF (panel file managers save it that way). A key file outside `open_basedir` is reported as such instead of "unreadable"; the install guide shows the Plesk `private` folder.
 
-[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.4...HEAD
+[Unreleased]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.5...HEAD
+[0.8.5]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/studio-prisma/osticket-plugin-ai-actions/compare/v0.8.1...v0.8.2
