@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Semgrep: hash calls that build identifiers, fingerprints and cache busters are marked as
   non-security uses. No change in behaviour.
 
+### Fixed
+
+- **Rules page readable on dark themes.** The steps of a rule had a fixed light background but
+  took their text colour from the theme, so light text landed on a light box.
+- *Edit*, *Switch off* and *Delete* of a rule are in one row again.
+
 ## [0.8.4] - 2026-12-24
 
 ### Added

@@ -440,7 +440,7 @@ final class AiActionsRules
             return $out . '<p>Create an AI agent first.</p>';
         }
         foreach (self::all() as $r) {
-            $out .= sprintf('<div class="spa-rule"><h3>%s %s <small>%s</small></h3>%s<p>%s %s %s</p></div>',
+            $out .= sprintf('<div class="spa-rule"><h3>%s %s <small>%s</small></h3>%s<div class="spa-rule-actions">%s %s %s</div></div>',
                 call_user_func($e, $r['name']), $r['active'] ? '' : '<em>(off)</em>', call_user_func($e, '#' . $r['id']),
                 self::flow($r, $agents),
                 sprintf('<a class="button" href="%s">Edit</a>', call_user_func($e, ROOT_PATH . AiActionsPlugin::STAFF_BASE . '/admin?tab=rules&edit=' . $r['id'])),
