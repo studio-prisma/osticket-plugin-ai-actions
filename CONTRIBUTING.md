@@ -57,6 +57,15 @@ A change to the prompt or the tools also needs a live run against the real model
 - **One way to the screen.** The JavaScript sets `textContent`; it never builds markup from data. The one `innerHTML` is the static icon.
 - **Nothing internal leaves the server.** Model history, old values for undo and plan contents stay in the plugin's tables; the browser gets labels, values and IDs.
 
+### Database changes are additive
+
+Rolling back a release only swaps the files, never the database. The previous version of the plugin therefore has to run on the newer schema.
+
+- Only add tables, columns and indexes. No dropping, renaming or changing the type of anything an older version reads or writes. Clean-up on uninstall is the only exception.
+- A new column is nullable or has a default, otherwise the older version can no longer insert rows.
+- Removing something takes two releases: first stop using it, drop it in a later one.
+- Before tagging a release with a schema change: install the new version, switch the files back to the previous release and check that it still reads and writes.
+
 ## Documentation
 
 Documentation is part of the change, not a follow-up.
