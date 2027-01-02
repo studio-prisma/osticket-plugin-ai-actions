@@ -7,7 +7,7 @@
  * Theming: every colour is a custom property, declared with :where() so it
  * has no specificity. A theme overrides them with any selector, e.g.
  *
- *   .spa-ai-launcher, .spa-ai-panel { --spa-accent: #330066; }
+ *   .spa-ai-launcher, .spa-ai-panel { --spa-accent: #1f4e79; }
  *   :root.dark .spa-ai-launcher, :root.dark .spa-ai-panel { --spa-surface: #1e1a26; ... }
  *
  *   --spa-accent       bubble, own messages, primary buttons, focus ring

@@ -264,7 +264,7 @@ class AiActionsConfig extends PluginConfig
                 'label'         => 'Accent colour',
                 'default'       => '',
                 'hint'          => 'Hex colour for the bubble, your own messages and the main buttons, e.g. '
-                                 . '#330066. Empty: the theme\'s colour.',
+                                 . '#1f4e79. Empty: the theme\'s colour.',
                 'configuration' => array('size' => 10, 'length' => 7),
             )),
 
@@ -347,7 +347,7 @@ class AiActionsConfig extends PluginConfig
         }
         $accent = is_string($config['accent'] ?? null) ? trim($config['accent']) : '';
         if ($accent !== '' && !preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $accent)) {
-            $errors['err'] = 'Accent colour: a hex colour such as #330066, or empty.';
+            $errors['err'] = 'Accent colour: a hex colour such as #1f4e79, or empty.';
             return false;
         }
         $image = is_string($config['assistant_image'] ?? null) ? trim($config['assistant_image']) : '';

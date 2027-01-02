@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New example colour in the accent colour hint, its error message and the stylesheet comment.
+
 ## [0.8.5] - 2026-12-30
 
 ### Changed
